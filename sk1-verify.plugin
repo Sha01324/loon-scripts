@@ -1,0 +1,16 @@
+#!name=SK1 收据本地伪造
+#!desc=拦截 StoreKit 1 的 verifyReceipt 请求，本地返回 status:0 与伪造 in_app。仅对「客户端直接调 Apple verifyReceipt」的 App 有效；本地解析收据或走 SKPaymentQueue 判权的 App 无效。无需越狱。
+#!tag=StoreKit1
+#!icon=https://raw.githubusercontent.com/fishdown/Icon/refs/heads/master/app/RevenueCat.png
+
+[Argument]
+BundleId = input, "", tag=App Bundle ID, desc=必填，App 的 bundle id（如 com.xxx.yyy），部分 App 会校验
+ProductIds = input, "", tag=商品ID, desc=必填，逗号分隔，App 校验 in_app 里的 product_id
+ExpiresMs = input, "4102444800000", tag=过期毫秒, desc=默认 2100-01-01
+Quantity = input, "1", tag=数量, desc=默认 1
+
+[Script]
+http-request ^https:\/\/(buy|sandbox)\.itunes\.apple\.com\/verifyReceipt script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/sk1-verify-local.js, requires-body=false, tag=SK1收据伪造, argument=[{BundleId},{ProductIds},{ExpiresMs},{Quantity}]
+
+[Mitm]
+hostname = buy.itunes.apple.com, sandbox.itunes.apple.com
