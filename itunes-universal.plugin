@@ -1,9 +1,0 @@
-#!name=iTunes 通用解锁
-#!desc=拦截 buy.itunes.apple.com/verifyReceipt，按 UA 匹配 270 个 App，返回对应 product_id 的伪造收据。不含 Graphionica 专用规则，两者可共存但建议只留一个。
-#!tag=StoreKit1
-
-[Script]
-http-request ^https:\/\/buy\.itunes\.apple\.com\/verifyReceipt script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/itunes-universal.js, requires-body=false, tag=iTunes通用
-
-[Mitm]
-hostname = buy.itunes.apple.com
