@@ -69,7 +69,7 @@ function lookup(bid) {
   var timer = setTimeout(function () {
     if (!done) { done = true; notify("iTunes自动", "lookup超时 6s\nbid=" + bid); $done({}); }
   }, 6000);
-  $httpClient.get(u, function (err, resp, data) {
+  $httpClient.get({ url: u, timeout: 8000 }, function (err, resp, data) {
     if (done) return;
     done = true;
     try { clearTimeout(timer); } catch (e) {}
@@ -93,7 +93,7 @@ function fetchIAP(bid, tid) {
   var timer2 = setTimeout(function () {
     if (!done2) { done2 = true; notify("iTunes自动", "内购接口超时"); $done({}); }
   }, 8000);
-  $httpClient.get({ url: u, headers: { "User-Agent": UA } }, function (err, resp, data) {
+  $httpClient.get({ url: u, headers: { "User-Agent": UA }, timeout: 12000 }, function (err, resp, data) {
     if (done2) return;
     done2 = true;
     try { clearTimeout(timer2); } catch (e) {}
