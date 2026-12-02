@@ -1,19 +1,22 @@
 // itunes-auto.js — 自动查询 App 内购，注入最贵套餐凭证
 // 链路：verifyReceipt -> receipt 解 bundle_id -> iTunes lookup -> 内购 API -> buyParams.offerName + price -> 选最贵 -> 伪造响应
 // 缓存：$persistentStore，key=univ_iap_<bundleId>，value=<productId>|<ts>
-var COUNTRY = "CN";
+var ENABLED = true;
 var EXPIRES = "2099-09-09";
+var COUNTRY = "CN";
 try {
   if (typeof $argument === "string" && $argument) {
     var A = JSON.parse($argument);
-    if (A.Country) COUNTRY = String(A.Country).trim().toUpperCase();
+    if (A.Enabled !== undefined) ENABLED = String(A.Enabled) !== "false";
     if (A.Expires) EXPIRES = String(A.Expires).trim();
+    if (A.Country) COUNTRY = String(A.Country).trim().toUpperCase();
   }
 } catch (e) {}
 var UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 
 var url = $request.url || "";
-if (!/\/verifyReceipt/.test(url)) { $done({}); }
+if (!ENABLED) { $done({}); }
+else if (!/\/verifyReceipt/.test(url)) { $done({}); }
 else { main(); }
 
 function main() {
