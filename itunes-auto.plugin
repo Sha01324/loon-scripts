@@ -1,13 +1,13 @@
 #!name=iTunes 自动解锁
-#!desc=自动查询 App 内购列表，选价格最高的套餐注入凭证。不依赖任何静态配置表。首次查询会调 App Store 接口，之后走缓存。
+#!desc=自动查询 App 内购列表，选价格最高的套餐注入凭证。不依赖任何静态配置表。首次查询调 App Store 接口，之后走缓存。
 #!tag=StoreKit1
 
 [Argument]
-Country = input, "CN", tag=App Store 区域, desc=两位国家码：CN/HK/US。填你下载该 App 的区
+Country = input, "CN", tag=App Store 区域, desc=两位国家码：CN/HK/US，填你下载该 App 的区
 Expires = input, "2099-09-09", tag=到期日期, desc=订阅到期日
 
 [Script]
-http-request ^https:\/\/buy\.itunes\.apple\.com\/verifyReceipt script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/itunes-auto.js, requires-body=true, tag=iTunes自动, argument=[{Country},{Expires}]
+http-request ^https:\/\/(buy|sandbox)\.itunes\.apple\.com\/verifyReceipt script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/itunes-auto.js, requires-body=true, tag=iTunes自动, argument=[{Country},{Expires}]
 
 [Mitm]
-hostname = buy.itunes.apple.com
+hostname = buy.itunes.apple.com, sandbox.itunes.apple.com
