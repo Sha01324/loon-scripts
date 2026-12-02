@@ -1,9 +1,15 @@
-#!name=iTunes Auto
-#!desc=自动查询 App 内购列表，选价格最高的套餐注入凭证。参数已写死（CN/2099-09-09），无需配置。
-#!tag=StoreKit1
+#!name=iTunes 自动解锁
+#!desc=自动查询 App 内购产品并注入最贵套餐凭证。
+#!tag=通杀脚本
+#!icon=https://raw.githubusercontent.com/fishdown/Icon/refs/heads/master/app/RevenueCat.png
+
+[Argument]
+Enabled = input, "true", tag=启用解锁, desc=是否启用解锁(true拦截并注入凭证/false直接放行)
+Expires = input, "2099-09-09", tag=订阅到期日期, desc=格式YYYY-MM-DD
+Country = input, "CN", tag=App Store 区域, desc=两位国家码 CN/HK/US，填你下载该 App 的区
 
 [Script]
-http-request ^https:\/\/(buy|sandbox)\.itunes\.apple\.com\/verifyReceipt script-path=https://cdn.jsdelivr.net/gh/Sha01324/loon-scripts@main/itunes-auto.js,tag=iTunesAuto,requires-body=true,timeout=30,enable=true
+http-request ^https:\/\/buy\.itunes\.apple\.com\/verifyReceipt script-path=https://cdn.jsdelivr.net/gh/Sha01324/loon-scripts@b1051ea934ac21b5ed0961f8aca705be28ccf208/itunes-auto.js, requires-body=true, tag=iTunes转发, argument=[{Enabled},{Expires},{Country}]
 
 [Mitm]
-hostname = buy.itunes.apple.com, sandbox.itunes.apple.com
+hostname = buy.itunes.apple.com
