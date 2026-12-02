@@ -1,0 +1,17 @@
+#!name=SK1 收据本地伪造 v2
+#!desc=v2：响应结构对齐 SatellaJailed（adam_id/expires_date/latest_receipt/pending_renewal_info 全补），匹配范围改为「任意域名 + 路径以 /verifyReceipt 结尾」，兼容 App 把收据发到自己服务器验证的情况。仍需在 MITM 主机名里包含 App 实际请求的域名。
+#!tag=StoreKit1
+#!icon=https://raw.githubusercontent.com/fishdown/Icon/refs/heads/master/app/RevenueCat.png
+
+[Argument]
+BundleId = input, "", tag=App Bundle ID, desc=必填，如 cn.qsfty.duty
+ProductIds = input, "", tag=商品ID, desc=必填，逗号分隔，如 cn.qsfty.duty.vip3
+ExpiresMs = input, "4102444800000", tag=过期毫秒, desc=默认 2100-01-01
+Quantity = input, "1", tag=数量, desc=默认 1
+StrictHost = input, "0", tag=仅Apple域名, desc=填 1 时只拦 buy/sandbox.itunes.apple.com；0 表示任意域名
+
+[Script]
+http-request \/verifyReceipt(\?|$) script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/sk1-verify-local-v2.js, requires-body=false, tag=SK1收据伪造v2, argument=[{BundleId},{ProductIds},{ExpiresMs},{Quantity},{StrictHost}]
+
+[Mitm]
+hostname = buy.itunes.apple.com, sandbox.itunes.apple.com, *.qsfty.cn, *.qsfty.com, api.qsfty.cn, api.qsfty.com
