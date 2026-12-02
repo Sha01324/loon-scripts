@@ -1,0 +1,9 @@
+#!name=Graphionica 年订阅
+#!desc=拦截 verifyReceipt，只返回 premium_year（年订阅），参数写死。
+#!tag=StoreKit1
+
+[Script]
+http-request ^https:\/\/buy\.itunes\.apple\.com\/verifyReceipt script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/graphionica2.js, requires-body=false, tag=Graphionica
+
+[Mitm]
+hostname = buy.itunes.apple.com
