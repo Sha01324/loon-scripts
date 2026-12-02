@@ -24,12 +24,14 @@ function main() {
   if (!bid) { console.log("[auto] no bundle id"); notify("iTunes自动", "未解出 bundle_id，已放行"); $done({}); return; }
   notify("iTunes自动", "bid=" + bid);
   var key = "univ_iap_" + bid;
-  var cached = $persistentStore.read(key);
+  var cached = null;
+  try { cached = $persistentStore.read(key); } catch (e) { console.log("[auto] store read err " + e.message); }
   if (cached) {
     var pid = String(cached).split("|")[0];
     if (pid) { console.log("[auto] cache " + bid + " -> " + pid); notify("iTunes自动", bid + "\n缓存命中: " + pid); respond(bid, pid); return; }
   }
-  lookup(bid);
+  notify("iTunes自动", "开始lookup\nbid=" + bid);
+  try { lookup(bid); } catch (e) { notify("iTunes自动", "lookup抛异常\n" + e.message); $done({}); }
 }
 
 function extractBundleId() {
@@ -67,8 +69,8 @@ function lookup(bid) {
   console.log("[auto] GET " + u);
   var done = false;
   var timer = setTimeout(function () {
-    if (!done) { done = true; notify("iTunes自动", "lookup超时，用备用套餐\nbid=" + bid); fallback(bid); }
-  }, 6000);
+    if (!done) { done = true; notify("iTunes自动", "lookup超时 8s\nbid=" + bid); $done({}); }
+  }, 9000);
   $httpClient.get({ url: u, timeout: 8000, node: "Direct" }, function (err, resp, data) {
     if (done) return;
     done = true;
@@ -117,42 +119,11 @@ function fetchIAP(bid, tid) {
     if (!items.length) { console.log("[auto] no iap"); notify("iTunes自动", bid + "\n没有查到内购列表"); $done({}); return; }
     items.sort(function (a, b) { return b.price - a.price; });
     var best = items[0];
-    $persistentStore.write(best.pid + "|" + Date.now(), "univ_iap_" + bid);
+    try { $persistentStore.write(best.pid + "|" + Date.now(), "univ_iap_" + bid); } catch (e) {}
     console.log("[auto] " + bid + " -> " + best.pid + " (" + best.name + " " + best.price + ")");
     notify("iTunes自动", bid + "\n最贵套餐: " + best.pid + " (" + best.name + " ¥" + best.price + ")");
     respond(bid, best.pid);
   });
-}
-
-function fallback(bid) {
-  var cands = ["premium_year", "premium_month", "premium_lifetime", "pro_year", "pro", "vip", "lifetime",
-               bid + ".pro", bid + ".year", bid + ".vip", bid + ".lifetime"];
-  var list = [];
-  var NOW = Date.now(), pd = NOW - 86400000, EXP = 4102444800000;
-  for (var i = 0; i < cands.length; i++) {
-    var rid = String(1000000000000 + i);
-    list.push({
-      quantity: "1", product_id: cands[i], transaction_id: rid, original_transaction_id: rid,
-      purchase_date: ad(pd), purchase_date_ms: String(pd), purchase_date_pst: ad(pd),
-      original_purchase_date: ad(pd), original_purchase_date_ms: String(pd), original_purchase_date_pst: ad(pd),
-      expires_date: ad(EXP), expires_date_ms: String(EXP), expires_date_pst: ad(EXP),
-      is_trial_period: "false", is_in_intro_offer_period: "false",
-      in_app_ownership_type: "PURCHASED", web_order_line_item_id: "1000000000002"
-    });
-  }
-  var receipt = {
-    receipt_type: "Production", adam_id: 0, app_item_id: 0, bundle_id: bid,
-    application_version: "1.0", download_id: 0, version_external_identifier: 0,
-    receipt_creation_date: ad(NOW), receipt_creation_date_ms: String(NOW), receipt_creation_date_pst: ad(NOW),
-    request_date: ad(NOW), request_date_ms: String(NOW), request_date_pst: ad(NOW),
-    original_purchase_date: ad(pd), original_purchase_date_ms: String(pd), original_purchase_date_pst: ad(pd),
-    original_application_version: "1.0", in_app: list
-  };
-  var body = JSON.stringify({
-    status: 0, environment: "Production", receipt: receipt, latest_receipt_info: list,
-    latest_receipt: btoa(JSON.stringify(receipt)), "is-retryable": false
-  });
-  $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: body } });
 }
 
 function respond(bid, pid) {
