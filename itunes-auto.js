@@ -19,6 +19,7 @@ else { main(); }
 function main() {
   var bid = extractBundleId();
   if (!bid) { console.log("[auto] no bundle id"); notify("iTunes自动", "未解出 bundle_id，已放行"); $done({}); return; }
+  notify("iTunes自动", "bid=" + bid);
   var key = "univ_iap_" + bid;
   var cached = $persistentStore.read(key);
   if (cached) {
@@ -59,12 +60,15 @@ function extractBundleId() {
 }
 
 function lookup(bid) {
-  $httpClient.get({
-    url: "https://itunes.apple.com/lookup?bundleId=" + encodeURIComponent(bid) + "&country=" + COUNTRY,
-    timeout: 8
-  }, function (err, resp, data) {
-    if (err || !data) { console.log("[auto] lookup fail " + (err || "")); notify("iTunes自动", "lookup 失败，已放行"); $done({}); return; }
-    var j; try { j = JSON.parse(data); } catch (e) { $done({}); return; }
+  var u = "https://itunes.apple.com/lookup?bundleId=" + encodeURIComponent(bid) + "&country=" + COUNTRY;
+  console.log("[auto] GET " + u);
+  $httpClient.get(u, function (err, resp, data) {
+    if (err || !data) {
+      console.log("[auto] lookup fail err=" + (err || "empty") + " status=" + (resp && resp.status));
+      notify("iTunes自动", "lookup失败\nbid=" + bid + "\nerr=" + (err || "empty") + "\nstatus=" + (resp && resp.status));
+      $done({}); return;
+    }
+    var j; try { j = JSON.parse(data); } catch (e) { console.log("[auto] json err " + data.slice(0,80)); $done({}); return; }
     var r = (j.results || [])[0];
     if (!r || !r.trackId) { console.log("[auto] no trackId"); $done({}); return; }
     fetchIAP(bid, r.trackId);
@@ -74,8 +78,13 @@ function lookup(bid) {
 function fetchIAP(bid, tid) {
   var u = "https://apps.apple.com/api/apps/v1/catalog/" + COUNTRY + "/apps/" + tid +
           "?platform=web&views=top-in-app-purchasables&l=zh-Hans-CN";
-  $httpClient.get({ url: u, headers: { "User-Agent": UA }, timeout: 12 }, function (err, resp, data) {
-    if (err || !data) { console.log("[auto] iap fail " + (err || "")); notify("iTunes自动", "内购查询失败(可能限流)，再点一次恢复"); $done({}); return; }
+  console.log("[auto] GET " + u);
+  $httpClient.get({ url: u, headers: { "User-Agent": UA } }, function (err, resp, data) {
+    if (err || !data) {
+      console.log("[auto] iap fail err=" + (err || "empty") + " status=" + (resp && resp.status));
+      notify("iTunes自动", "内购查询失败\nerr=" + (err || "empty") + "\nstatus=" + (resp && resp.status));
+      $done({}); return;
+    }
     var j; try { j = JSON.parse(data); } catch (e) { $done({}); return; }
     var items = [];
     (j.data || []).forEach(function (x) {
