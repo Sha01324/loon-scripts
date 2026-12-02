@@ -1,9 +1,9 @@
 #!name=Graphionica 解锁
-#!desc=拦截 buy.itunes.apple.com/verifyReceipt，返回含 premium_year/premium_month 的伪造收据。参数已写死在脚本里，导入即用，无需配置。
+#!desc=拦截 verifyReceipt 返回伪造收据（premium_year/premium_month），参数写死，导入即用。
 #!tag=StoreKit1
 
 [Script]
-http-response ^https?:\/\/buy\.itunes\.apple\.com\/verifyReceipt$ script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/graphionica.js, requires-body=true, tag=Graphionica
+http-request ^https:\/\/buy\.itunes\.apple\.com\/verifyReceipt script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/graphionica.js, requires-body=false, tag=Graphionica
 
 [Mitm]
 hostname = buy.itunes.apple.com
