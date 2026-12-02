@@ -3,6 +3,13 @@
 // 缓存：$persistentStore，key=univ_iap_<bundleId>，value=<productId>|<ts>
 var COUNTRY = "CN";
 var EXPIRES = "2099-09-09";
+try {
+  if (typeof $argument === "string" && $argument) {
+    var A = JSON.parse($argument);
+    if (A.Country) COUNTRY = String(A.Country).trim().toUpperCase();
+    if (A.Expires) EXPIRES = String(A.Expires).trim();
+  }
+} catch (e) {}
 var UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 
 var url = $request.url || "";
