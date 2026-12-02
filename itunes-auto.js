@@ -93,47 +93,31 @@ function lookup(bid) {
 }
 
 function fetchIAP(bid, tid) {
-  // 用 App Store 页面 HTML（不限流），不用 429 的 catalog 接口
-  var u = "https://apps.apple.com/cn/app/id" + tid;
-  console.log("[auto] GET page " + u);
+  var u = "https://itunes-iap.1010634902.workers.dev/?trackId=" + tid + "&country=" + COUNTRY;
+  console.log("[auto] GET worker " + tid);
   var done2 = false;
   var timer2 = setTimeout(function () {
-    if (!done2) { done2 = true; notify("iTunes自动", "页面请求超时"); $done({}); }
-  }, 15000);
-  $httpClient.get({ url: u, headers: { "User-Agent": UA }, timeout: 15000, node: "DIRECT" }, function (err, resp, data) {
+    if (!done2) { done2 = true; notify("iTunes自动", "Worker 超时"); $done({}); }
+  }, 20000);
+  $httpClient.get({ url: u, timeout: 20000, node: "DIRECT" }, function (err, resp, data) {
     if (done2) return;
     done2 = true;
     try { clearTimeout(timer2); } catch (e) {}
     if (err || !data) {
-      console.log("[auto] page fail err=" + (err || "empty"));
-      notify("iTunes自动", "页面请求失败\nerr=" + (err || "empty"));
+      console.log("[auto] worker fail err=" + (err || "empty"));
+      notify("iTunes自动", "Worker 请求失败\nerr=" + (err || "empty"));
       $done({}); return;
     }
-    var html = String(data);
-    var items = [];
-    var re = /buyParams":"([^"]+)"/g, m;
-    while ((m = re.exec(html)) !== null) {
-      var bp = m[1].replace(/\\u0026/g, "&").replace(/&amp;/g, "&");
-      var pm = bp.match(/price=(\d+)/);
-      var om = bp.match(/offerName=([a-zA-Z0-9_.-]+)/);
-      if (pm && om) items.push({ pid: om[1], price: Number(pm[1]) || 0 });
-    }
-    // 去重
-    var seen = {}, uniq = [];
-    for (var i = 0; i < items.length; i++) {
-      if (seen[items[i].pid]) continue;
-      seen[items[i].pid] = 1; uniq.push(items[i]);
-    }
-    if (!uniq.length) {
-      console.log("[auto] page no iap, html " + html.length);
-      notify("iTunes自动", "页面里没找到内购\nbid=" + bid);
+    var j; try { j = JSON.parse(data); } catch (e) { notify("iTunes自动", "Worker 返回非JSON"); $done({}); return; }
+    if (!j.best || !j.best.pid) {
+      console.log("[auto] worker no best: " + String(data).slice(0, 200));
+      notify("iTunes自动", "Worker 没找到商品\n" + (j.error || ""));
       $done({}); return;
     }
-    uniq.sort(function (a, b) { return b.price - a.price; });
-    var best = uniq[0];
-    try { $persistentStore.write(best.pid + "|" + Date.now(), "univ_iap_" + bid); } catch (e) {}
-    console.log("[auto] " + bid + " -> " + best.pid + " (" + best.price + "), candidates=" + uniq.length);
-    respond(bid, best.pid);
+    var pid = j.best.pid;
+    try { $persistentStore.write(pid + "|" + Date.now(), "univ_iap_" + bid); } catch (e) {}
+    console.log("[auto] " + bid + " -> " + pid + " (" + j.candidates.length + " candidates)");
+    respond(bid, pid);
   });
 }
 
