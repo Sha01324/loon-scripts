@@ -93,40 +93,46 @@ function lookup(bid) {
 }
 
 function fetchIAP(bid, tid) {
-  var u = "https://apps.apple.com/api/apps/v1/catalog/" + COUNTRY + "/apps/" + tid +
-          "?platform=web&views=top-in-app-purchasables&l=zh-Hans-CN";
-  console.log("[auto] GET " + u);
+  // 用 App Store 页面 HTML（不限流），不用 429 的 catalog 接口
+  var u = "https://apps.apple.com/cn/app/id" + tid;
+  console.log("[auto] GET page " + u);
   var done2 = false;
   var timer2 = setTimeout(function () {
-    if (!done2) { done2 = true; notify("iTunes自动", "内购接口超时"); $done({}); }
-  }, 8000);
-  $httpClient.get({ url: u, headers: { "User-Agent": UA }, timeout: 12000, node: "Direct" }, function (err, resp, data) {
+    if (!done2) { done2 = true; notify("iTunes自动", "页面请求超时"); $done({}); }
+  }, 15000);
+  $httpClient.get({ url: u, headers: { "User-Agent": UA }, timeout: 15000, node: "Direct" }, function (err, resp, data) {
     if (done2) return;
     done2 = true;
     try { clearTimeout(timer2); } catch (e) {}
     if (err || !data) {
-      console.log("[auto] iap fail err=" + (err || "empty") + " status=" + (resp && resp.status));
-      notify("iTunes自动", "内购查询失败\nerr=" + (err || "empty") + "\nstatus=" + (resp && resp.status));
+      console.log("[auto] page fail err=" + (err || "empty"));
+      notify("iTunes自动", "页面请求失败\nerr=" + (err || "empty"));
       $done({}); return;
     }
-    var j; try { j = JSON.parse(data); } catch (e) { $done({}); return; }
+    var html = String(data);
     var items = [];
-    (j.data || []).forEach(function (x) {
-      var v = (x.views || {})["top-in-app-purchasables"];
-      ((v && v.data) || []).forEach(function (it) {
-        var a = it.attributes || {};
-        var o = (a.offers || [])[0] || {};
-        var m = String(o.buyParams || "").match(/offerName=([^&]+)/);
-        if (!m) return;
-        items.push({ pid: decodeURIComponent(m[1]), price: Number(o.price) || 0, name: a.name || "" });
-      });
-    });
-    if (!items.length) { console.log("[auto] no iap"); notify("iTunes自动", bid + "\n没有查到内购列表"); $done({}); return; }
-    items.sort(function (a, b) { return b.price - a.price; });
-    var best = items[0];
+    var re = /buyParams":"([^"]+)"/g, m;
+    while ((m = re.exec(html)) !== null) {
+      var bp = m[1].replace(/\\u0026/g, "&").replace(/&amp;/g, "&");
+      var pm = bp.match(/price=(\d+)/);
+      var om = bp.match(/offerName=([a-zA-Z0-9_.-]+)/);
+      if (pm && om) items.push({ pid: om[1], price: Number(pm[1]) || 0 });
+    }
+    // 去重
+    var seen = {}, uniq = [];
+    for (var i = 0; i < items.length; i++) {
+      if (seen[items[i].pid]) continue;
+      seen[items[i].pid] = 1; uniq.push(items[i]);
+    }
+    if (!uniq.length) {
+      console.log("[auto] page no iap, html " + html.length);
+      notify("iTunes自动", "页面里没找到内购\nbid=" + bid);
+      $done({}); return;
+    }
+    uniq.sort(function (a, b) { return b.price - a.price; });
+    var best = uniq[0];
     try { $persistentStore.write(best.pid + "|" + Date.now(), "univ_iap_" + bid); } catch (e) {}
-    console.log("[auto] " + bid + " -> " + best.pid + " (" + best.name + " " + best.price + ")");
-    notify("iTunes自动", bid + "\n最贵套餐: " + best.pid + " (" + best.name + " ¥" + best.price + ")");
+    console.log("[auto] " + bid + " -> " + best.pid + " (" + best.price + "), candidates=" + uniq.length);
     respond(bid, best.pid);
   });
 }
