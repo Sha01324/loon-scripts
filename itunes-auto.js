@@ -18,12 +18,12 @@ else { main(); }
 
 function main() {
   var bid = extractBundleId();
-  if (!bid) { console.log("[auto] no bundle id"); $done({}); return; }
+  if (!bid) { console.log("[auto] no bundle id"); notify("iTunes自动", "未解出 bundle_id，已放行"); $done({}); return; }
   var key = "univ_iap_" + bid;
   var cached = $persistentStore.read(key);
   if (cached) {
     var pid = String(cached).split("|")[0];
-    if (pid) { console.log("[auto] cache " + bid + " -> " + pid); respond(bid, pid); return; }
+    if (pid) { console.log("[auto] cache " + bid + " -> " + pid); notify("iTunes自动", bid + "\n缓存命中: " + pid); respond(bid, pid); return; }
   }
   lookup(bid);
 }
@@ -63,7 +63,7 @@ function lookup(bid) {
     url: "https://itunes.apple.com/lookup?bundleId=" + encodeURIComponent(bid) + "&country=" + COUNTRY,
     timeout: 8
   }, function (err, resp, data) {
-    if (err || !data) { console.log("[auto] lookup fail " + (err || "")); $done({}); return; }
+    if (err || !data) { console.log("[auto] lookup fail " + (err || "")); notify("iTunes自动", "lookup 失败，已放行"); $done({}); return; }
     var j; try { j = JSON.parse(data); } catch (e) { $done({}); return; }
     var r = (j.results || [])[0];
     if (!r || !r.trackId) { console.log("[auto] no trackId"); $done({}); return; }
@@ -75,7 +75,7 @@ function fetchIAP(bid, tid) {
   var u = "https://apps.apple.com/api/apps/v1/catalog/" + COUNTRY + "/apps/" + tid +
           "?platform=web&views=top-in-app-purchasables&l=zh-Hans-CN";
   $httpClient.get({ url: u, headers: { "User-Agent": UA }, timeout: 12 }, function (err, resp, data) {
-    if (err || !data) { console.log("[auto] iap fail " + (err || "")); $done({}); return; }
+    if (err || !data) { console.log("[auto] iap fail " + (err || "")); notify("iTunes自动", "内购查询失败(可能限流)，再点一次恢复"); $done({}); return; }
     var j; try { j = JSON.parse(data); } catch (e) { $done({}); return; }
     var items = [];
     (j.data || []).forEach(function (x) {
@@ -88,11 +88,12 @@ function fetchIAP(bid, tid) {
         items.push({ pid: decodeURIComponent(m[1]), price: Number(o.price) || 0, name: a.name || "" });
       });
     });
-    if (!items.length) { console.log("[auto] no iap"); $done({}); return; }
+    if (!items.length) { console.log("[auto] no iap"); notify("iTunes自动", bid + "\n没有查到内购列表"); $done({}); return; }
     items.sort(function (a, b) { return b.price - a.price; });
     var best = items[0];
     $persistentStore.write(best.pid + "|" + Date.now(), "univ_iap_" + bid);
     console.log("[auto] " + bid + " -> " + best.pid + " (" + best.name + " " + best.price + ")");
+    notify("iTunes自动", bid + "\n最贵套餐: " + best.pid + " (" + best.name + " ¥" + best.price + ")");
     respond(bid, best.pid);
   });
 }
@@ -128,6 +129,10 @@ function respond(bid, pid) {
     "is-retryable": false
   });
   $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: body } });
+}
+
+function notify(title, body) {
+  try { $notification.post(title, "", body); } catch (e) {}
 }
 
 function ad(ms) {
