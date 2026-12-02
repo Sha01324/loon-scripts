@@ -99,7 +99,7 @@ function fetchIAP(bid, tid) {
   var timer2 = setTimeout(function () {
     if (!done2) { done2 = true; notify("iTunes自动", "Worker 超时"); $done({}); }
   }, 20000);
-  $httpClient.get({ url: u, timeout: 20000, node: "DIRECT" }, function (err, resp, data) {
+  $httpClient.get({ url: u, timeout: 20000, node: "DIRECT", headers: { "User-Agent": UA } }, function (err, resp, data) {
     if (done2) return;
     done2 = true;
     try { clearTimeout(timer2); } catch (e) {}
