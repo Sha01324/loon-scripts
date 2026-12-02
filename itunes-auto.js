@@ -26,9 +26,14 @@ function main() {
   var key = "univ_iap_" + bid;
   var cached = null;
   try { cached = $persistentStore.read(key); } catch (e) { console.log("[auto] store read err " + e.message); }
-  if (cached) {
+  if (cached && cached !== "null" && cached !== "undefined") {
     var pid = String(cached).split("|")[0];
-    if (pid) { console.log("[auto] cache " + bid + " -> " + pid); notify("iTunes自动", bid + "\n缓存命中: " + pid); respond(bid, pid); return; }
+    if (pid && pid !== "null" && pid !== "undefined") {
+      console.log("[auto] cache " + bid + " -> " + pid);
+      notify("iTunes自动", "缓存命中: " + pid);
+      respond(bid, pid);
+      return;
+    }
   }
   notify("iTunes自动", "开始lookup\nbid=" + bid);
   try { lookup(bid); } catch (e) { notify("iTunes自动", "lookup抛异常\n" + e.message); $done({}); }
@@ -156,6 +161,7 @@ function respond(bid, pid) {
     }],
     "is-retryable": false
   });
+  notify("iTunes自动", "已注入: " + pid + "\nbid=" + bid);
   $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: body } });
 }
 
