@@ -1,0 +1,14 @@
+#!name=VIP 通用改写
+#!desc=递归改写 JSON 响应里的 VIP 字段：isVip/isV/isPremium/isPro/isSubscribed/isMember/hasVip 等 false→true、0→1，vip 相关日期→2999。仅对 Hosts 里配置的域名生效。适合「响应里已有 VIP 字段」的 App（如 Graphionica）。像极简排班那种 result:null 需要专用脚本。
+#!tag=通用
+
+[Argument]
+Hosts = input, "graphionica-app.firebaseapp.com", tag=域名白名单, desc=逗号分隔，只处理这些域名；加新 App 时在这里加域名
+ExtraKeys = input, "", tag=额外字段, desc=额外要改的字段名（小写），逗号分隔
+Aggressive = input, "0", tag=激进模式, desc=1 时也改 vip/premium/pro 这类裸字段
+
+[Script]
+http-response ^https:\/\/(graphionica-app\.firebaseapp\.com|graphionica\.firebaseapp\.com)\/ script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/vip-generic.js, requires-body=true, tag=VIP通用改写, argument=[{Hosts},{ExtraKeys},{Aggressive}]
+
+[Mitm]
+hostname = graphionica-app.firebaseapp.com, graphionica.firebaseapp.com
