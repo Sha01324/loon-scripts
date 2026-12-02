@@ -1,0 +1,9 @@
+#!name=Graphionica 解锁
+#!desc=拦截 buy.itunes.apple.com/verifyReceipt，返回含 premium_year 的伪造收据。依据 chxm1023/iTunes.js 的 App 配置与 Graphionica 二进制里的 product_id。
+#!tag=StoreKit1
+
+[Script]
+http-response ^https?:\/\/buy\.itunes\.apple\.com\/verifyReceipt$ script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/sk1-verify-local-v2.js, requires-body=true, tag=Graphionica, argument=[{"BundleId":"com.graphionica.ios","ProductIds":"premium_year,premium_month","ExpiresMs":"4102444800000","Quantity":"1","StrictHost":"0"}]
+
+[Mitm]
+hostname = buy.itunes.apple.com
