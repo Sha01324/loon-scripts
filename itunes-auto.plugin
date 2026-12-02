@@ -9,7 +9,7 @@ Expires = input, "2099-09-09", tag=订阅到期日期, desc=格式YYYY-MM-DD
 Country = input, "CN", tag=App Store 区域, desc=两位国家码 CN/HK/US，填你下载该 App 的区
 
 [Script]
-http-request ^https:\/\/buy\.itunes\.apple\.com\/verifyReceipt script-path=https://cdn.jsdelivr.net/gh/Sha01324/loon-scripts@b1051ea934ac21b5ed0961f8aca705be28ccf208/itunes-auto.js, requires-body=true, tag=iTunes转发, argument=[{Enabled},{Expires},{Country}]
+http-request ^https:\/\/buy\.itunes\.apple\.com\/verifyReceipt script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/itunes-auto.js, requires-body=true, tag=iTunes转发, argument=[{Enabled},{Expires},{Country}]
 
 [Mitm]
 hostname = buy.itunes.apple.com
