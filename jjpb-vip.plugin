@@ -1,0 +1,9 @@
+#!name=极简排班 VIP
+#!desc=本地伪造 appVipUser/fetch 响应为永久 VIP（依据越狱机真实 VIP 响应结构）。无需越狱。
+#!tag=自建服务端
+
+[Script]
+http-request ^https:\/\/api\.kotal\.cn\/payApi\/appVipUser\/fetch script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/jjpb-vip.js, requires-body=false, tag=极简排班VIP
+
+[Mitm]
+hostname = api.kotal.cn
