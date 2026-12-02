@@ -65,15 +65,22 @@ function extractBundleId() {
 function lookup(bid) {
   var u = "https://itunes.apple.com/lookup?bundleId=" + encodeURIComponent(bid) + "&country=" + COUNTRY;
   console.log("[auto] GET " + u);
+  var done = false;
+  var timer = setTimeout(function () {
+    if (!done) { done = true; notify("iTunes自动", "lookup超时 6s\nbid=" + bid); $done({}); }
+  }, 6000);
   $httpClient.get(u, function (err, resp, data) {
+    if (done) return;
+    done = true;
+    try { clearTimeout(timer); } catch (e) {}
     if (err || !data) {
       console.log("[auto] lookup fail err=" + (err || "empty") + " status=" + (resp && resp.status));
-      notify("iTunes自动", "lookup失败\nbid=" + bid + "\nerr=" + (err || "empty") + "\nstatus=" + (resp && resp.status));
+      notify("iTunes自动", "lookup失败\nbid=" + bid + "\nerr=" + (err || "empty"));
       $done({}); return;
     }
-    var j; try { j = JSON.parse(data); } catch (e) { console.log("[auto] json err " + data.slice(0,80)); $done({}); return; }
+    var j; try { j = JSON.parse(data); } catch (e) { notify("iTunes自动", "lookup返回非JSON"); $done({}); return; }
     var r = (j.results || [])[0];
-    if (!r || !r.trackId) { console.log("[auto] no trackId"); $done({}); return; }
+    if (!r || !r.trackId) { notify("iTunes自动", "查不到trackId " + bid); $done({}); return; }
     fetchIAP(bid, r.trackId);
   });
 }
@@ -82,7 +89,14 @@ function fetchIAP(bid, tid) {
   var u = "https://apps.apple.com/api/apps/v1/catalog/" + COUNTRY + "/apps/" + tid +
           "?platform=web&views=top-in-app-purchasables&l=zh-Hans-CN";
   console.log("[auto] GET " + u);
+  var done2 = false;
+  var timer2 = setTimeout(function () {
+    if (!done2) { done2 = true; notify("iTunes自动", "内购接口超时"); $done({}); }
+  }, 8000);
   $httpClient.get({ url: u, headers: { "User-Agent": UA } }, function (err, resp, data) {
+    if (done2) return;
+    done2 = true;
+    try { clearTimeout(timer2); } catch (e) {}
     if (err || !data) {
       console.log("[auto] iap fail err=" + (err || "empty") + " status=" + (resp && resp.status));
       notify("iTunes自动", "内购查询失败\nerr=" + (err || "empty") + "\nstatus=" + (resp && resp.status));
