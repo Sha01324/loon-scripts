@@ -1,8 +1,8 @@
 #!name=星驰签到只读诊断
-#!desc=v1.0.0：手动读取最新签到完成记录和凭证存在性。不发请求、不写存储、不输出凭证。手动签到会覆盖最新记录，不能区分手动/定时。与原签到插件分开保留。
+#!desc=v1.0.1：新增当前会话写入时间；只读最新完成记录和凭证存在性。不发请求、不写存储、不输出凭证或rev原文。不是签到修复版本；原签到插件保留。
 #!author=大肥鱼
 #!date=2026-12-06
 #!system=ios,macos
 
 [Script]
-generic script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/xc-checkin-diagnostic.js?v=1.0.0,tag=xc_checkin_diagnostic,enable=true,timeout=10
+generic script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/xc-checkin-diagnostic.js?v=1.0.1,tag=xc_checkin_diagnostic,enable=true,timeout=10
