@@ -1,9 +1,17 @@
-// 星驰签到只读诊断 v1.0.0 — 不联网、不写存储、不输出凭证。
+// 星驰签到只读诊断 v1.0.1 — 不联网、不写存储、不输出凭证。
 // 不引用生产 XC.read()：它可能迁移旧存储并写入。
 (function () {
-  var lines = ["诊断版本：1.0.0", "诊断时间：" + new Date().toISOString()];
+  var lines = ["诊断版本：1.0.1", "诊断时间：" + new Date().toISOString()];
   function object(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
   function present(v) { return typeof v === "string" && v.trim().length > 0; }
+  function sessionWriteTime(revision) {
+    // XC.write生成Date.now()+随机后缀；仅提取时间，不输出rev原文。
+    var m = typeof revision === "string" && revision.match(/^(\d{13})-[a-z0-9]{0,32}$/);
+    if (!m || m[0] !== revision) return null;
+    var at = Number(m[1]);
+    if (!isFinite(at) || at < 946684800000 || at >= 4102444800000 || at > Date.now() + 300000) return null;
+    return at;
+  }
   function resultLabel(message) {
     var known = [
       [/^签到成功 \+\d+(?:\.\d+)? 额度 🎉$/, "签到成功"],
@@ -53,6 +61,13 @@
       else {
         lines.push("v3 access存在：" + (present(s.access) ? "是" : "否"));
         lines.push("v3 配套refresh存在：" + (present(s.refresh) ? "是" : "否"));
+        var writtenAt = sessionWriteTime(s.rev);
+        if (writtenAt === null) lines.push("当前会话写入时间：无法从版本标记确认");
+        else {
+          lines.push("当前会话写入时间（UTC）：" + new Date(writtenAt).toISOString());
+          lines.push("当前会话写入本地时间：" + new Date(writtenAt).toString());
+        }
+        lines.push("写入时间仅指当前这份会话，不能证明此前从未存在其他凭证；设备时钟也可能变化。");
       }
     }
   } catch (_) {
@@ -61,7 +76,7 @@
     lines.push("仅是最新完成记录；手动运行会覆盖。不能区分手动/定时，也不能据此证明凭证有效或任务未启动。");
     var report = lines.join("\n");
     try { console.log("[XC只读诊断]\n" + report); } catch (_) {}
-    try { $notification.post("星驰签到只读诊断", "v1.0.0 · 无联网/无写入", report); } catch (_) {}
+    try { $notification.post("星驰签到只读诊断", "v1.0.1 · 无联网/无写入", report); } catch (_) {}
     $done();
   }
 })();
