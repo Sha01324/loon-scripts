@@ -1,0 +1,16 @@
+#!name=Reven 本地版 v2
+#!desc=v2.0.0：本地伪造 RevenueCat / Superwall / Adapty 订阅，自动从 App 自己的 offerings 响应获取真实 productID 与 entitlement 并缓存，无需手填。首次打开 App 若先查订阅状态，会在 4 秒内预取 offerings。
+#!tag=通杀脚本
+#!icon=https://raw.githubusercontent.com/fishdown/Icon/refs/heads/master/app/RevenueCat.png
+
+[Argument]
+Entitlements = input, "auto", tag=权益ID, desc=auto=自动从 offerings 学习；也可手动填逗号分隔，如 pro,vip
+Products = input, "auto", tag=产品ID, desc=auto=自动从 offerings 学习真实商品ID；仅自动失败时手动兜底，多个用逗号隔开
+Bypass = input, "-", tag=跳过App, desc=UA 关键词，命中则原样放行，多个用逗号隔开，- 表示不跳过
+
+[Script]
+http-request ^https:\/\/(api\.revenuecat\.com|api\.rc-backup\.com|rc\.visionarytech\.ltd|revenue\.cuto\.app|proxy\.linearity\.io|subscriptions-api\.superwall\.com|api\.adapty\.io)\/ script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/reven-local.js?v=2.0.0, requires-body=true, tag=Reven本地, argument=[{Entitlements},{Products},{Bypass}]
+http-response ^https:\/\/(api\.revenuecat\.com|api\.rc-backup\.com|rc\.visionarytech\.ltd|revenue\.cuto\.app|proxy\.linearity\.io)\/.*\/offerings\/?(\?.*)?$ script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/reven-local.js?v=2.0.0, requires-body=true, tag=Reven学习商品, argument=[{Entitlements},{Products},{Bypass}]
+
+[Mitm]
+hostname = api.revenuecat.com, api.rc-backup.com, rc.visionarytech.ltd, revenue.cuto.app, proxy.linearity.io, subscriptions-api.superwall.com, api.adapty.io
