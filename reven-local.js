@@ -6,7 +6,7 @@
 //   Products     = 逗号分隔 product id（auto=用 offerings 学到的真实商品；仅自动失败时兜底）
 //   Bypass       = 逗号分隔 UA 关键词，命中则原样放行（- 表示不跳过）
 
-const VERSION = "2.0.0";
+const VERSION = "2.0.1";
 const RC_HOSTS = ["api.revenuecat.com", "api.rc-backup.com", "rc.visionarytech.ltd",
                   "revenue.cuto.app", "proxy.linearity.io"];
 const SW_HOST = "subscriptions-api.superwall.com";
@@ -14,6 +14,8 @@ const AD_HOST = "api.adapty.io";
 const EXPIRES = "2099-09-09T09:09:09Z";
 const PURCHASE = "2021-11-21T17:32:12Z";
 const CACHE_PREFIX = "reven2_";
+const NOTICE_PREFIX = "reven2_notify_";
+const NOTICE_INTERVAL_MS = 15000;
 const PREFETCH_TIMEOUT_MS = 4000;
 
 // ---------- 参数解析 ----------
@@ -110,6 +112,22 @@ function mergeCache(a, b) {
 }
 function saveCache(key, cache) {
   try { $persistentStore.write(JSON.stringify(cache), key); } catch (e) {}
+}
+function notify(sub, body) {
+  try { $notification.post("Reven v" + VERSION, sub, String(body)); } catch (e) {}
+}
+function notifyOnce(throttleKey, sub, body) {
+  try {
+    const last = parseInt($persistentStore.read(NOTICE_PREFIX + throttleKey) || "0", 10) || 0;
+    if (Date.now() - last < NOTICE_INTERVAL_MS) return;
+    $persistentStore.write(String(Date.now()), NOTICE_PREFIX + throttleKey);
+  } catch (e) {}
+  notify(sub, body);
+}
+function summarize(cache) {
+  const ents = Object.keys(cache.ents || {});
+  return "商品(" + (cache.prods || []).length + "): " + (cache.prods || []).slice(0, 4).join(", ") +
+         (ents.length ? "\n权益(" + ents.length + "): " + ents.join(", ") : "");
 }
 
 // ---------- 从 offerings 提取真实 productID / entitlement 映射 ----------
@@ -331,7 +349,10 @@ function handleRequest() {
 
     const key = cacheKeyFor(requestHeaders());
     let cache = loadCache(key);
-    if (cache.prods.length) { sendFakeRc(cache); return; }
+    if (cache.prods.length) {
+      notifyOnce(key + "_hit", "命中缓存 " + host + pathOf(url), summarize(cache));
+      sendFakeRc(cache); return;
+    }
 
     // 还没有学到真实 productID：先从同一 App 的 offerings 接口预取
     const offUrl = offeringsUrlFor();
@@ -358,27 +379,35 @@ function handleRequest() {
               cache = mergeCache(cache, learned);
               saveCache(key, cache);
               console.log("[reven] learned " + cache.prods.length + " product(s): " + cache.prods.join(","));
+              notifyOnce(key + "_learn", "已学到 productID " + host, summarize(cache));
+            } else {
+              notifyOnce(key + "_pfail", "offerings 里没解析到商品", "HTTP 200，但商品/权益均为空");
             }
           } catch (e) {
             console.log("[reven] offerings parse err: " + e.message);
+            notifyOnce(key + "_pfail", "offerings 解析失败", e.message);
           }
         } else {
           console.log("[reven] offerings prefetch failed: " + (err || ("status " + (resp && resp.status))));
+          notifyOnce(key + "_pfail", "offerings 预取失败", (err || ("HTTP " + (resp && resp.status))) + "\n兜底商品: " + (CFG.prods[0] || "reven.lifetime"));
         }
         sendFakeRc(cache);
       });
     } catch (e) {
       console.log("[reven] prefetch throw: " + e.message);
+      notifyOnce(key + "_pfail", "offerings 预取异常", e.message);
       fallback();
     }
     return;
   }
 
   if (host === SW_HOST) {
+    notifyOnce("sw_" + host, "命中 Superwall", pathOf(url));
     $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: swBody() } });
     return;
   }
   if (host === AD_HOST) {
+    notifyOnce("ad_" + host, "命中 Adapty", pathOf(url));
     $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: adBody(url) } });
     return;
   }
@@ -397,6 +426,7 @@ function handleResponse() {
         const merged = mergeCache(loadCache(key), learned);
         saveCache(key, merged);
         console.log("[reven] offerings captured: " + merged.prods.length + " product(s), " + Object.keys(merged.ents).length + " ent(s)");
+        notifyOnce(key + "_resp", "抓到 offerings 响应 " + host, summarize(merged));
       }
     } catch (e) {
       console.log("[reven] offerings learn parse err: " + e.message);
@@ -406,8 +436,13 @@ function handleResponse() {
 }
 
 (function main() {
-  const ua = headerValue(requestHeaders(), "User-Agent");
-  if (CFG.bypass.some(function (k) { return k && ua.indexOf(k) >= 0; })) { $done({}); return; }
-  if (typeof $response !== "undefined" && $response) { handleResponse(); return; }
-  handleRequest();
+  try {
+    const ua = headerValue(requestHeaders(), "User-Agent");
+    if (CFG.bypass.some(function (k) { return k && ua.indexOf(k) >= 0; })) { $done({}); return; }
+    if (typeof $response !== "undefined" && $response) { handleResponse(); return; }
+    handleRequest();
+  } catch (e) {
+    notify("脚本异常", (e && e.message) + "\n" + pathOf(url));
+    $done({});
+  }
 })();
