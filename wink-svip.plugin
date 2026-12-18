@@ -1,0 +1,10 @@
+#!name=Wink SVIP 本地版
+#!desc=v1.0.0：改写 Wink 会员接口响应，使当前登录账号判定为 Wink SVIP（vip_detail.id=29），解锁 SVIP 会员卡与客户端门禁；不改服务端真实订单。
+#!tag=SVIP
+#!icon=https://raw.githubusercontent.com/fishdown/Icon/refs/heads/master/app/Meitu.png
+
+[Script]
+http-response ^https:\/\/api-sub\.meitu\.com\/v2\/user\/(vip_info_by_group|vip_info|info_by_entrance)\.json(\?.*)?$ script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/wink-svip.js?v=1.0.0, requires-body=true, tag=Wink SVIP
+
+[Mitm]
+hostname = api-sub.meitu.com
