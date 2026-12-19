@@ -13,8 +13,9 @@ hostname = api.pingmeapp.net
 Loon API 对照：
 - $prefs.valueForKey(k)          -> $persistentStore.read(k)
 - $prefs.setValueForKey(v, k)    -> $persistentStore.write(v, k)
-- $task.fetch opts.policy        -> 'proxy' / 'direct'（Loon 取值）
-- $notify(title, subtitle, body) 两平台同签名，保留
+- $task.fetch(...)              -> $httpClient.get({url,headers,timeout}, cb) 包 Promise（Loon 无 $task.fetch）
+- 代理出口：不传 node 走当前路由；直连：node:'DIRECT'
+- $notify(a,b,c)                -> $notification.post(a,b,c)
 */
 function MD5(string) {
   function RotateLeft(lValue, iShiftBits) { return (lValue << iShiftBits) | (lValue >>> (32 - iShiftBits)); }
@@ -153,17 +154,30 @@ function pmPolicy(account) {
 function pmRequest(account, path, extra) {
   const p = pmSigned(account, extra);
   const query = Object.keys(p).map(k => `${encodeURIComponent(k)}=${encodeURIComponent(p[k])}`).join('&');
-  return $task.fetch({ url: PM_HOST + path + '?' + query, method: 'GET', headers: pmHeaders(account), opts: { policy: pmPolicy(account), timeout: 15 } }).then(resp => {
-    let obj;
-    const status = resp.statusCode === undefined ? resp.status : resp.statusCode;
-    try { obj = JSON.parse(resp.body || '{}'); } catch (_) { throw new Error(`HTTP ${status}，响应不是 JSON`); }
-    if (status !== 200) throw new Error(`HTTP ${status}`);
-    if (obj.retcode !== undefined && obj.retcode !== 0) {
-      const error = new Error(obj.retmsg || '业务请求失败');
-      error.code = obj.retcode;
-      throw error;
-    }
-    return obj.result !== undefined ? obj.result : obj;
+  const options = {
+    url: PM_HOST + path + '?' + query,
+    headers: pmHeaders(account),
+    timeout: 15000,
+    'auto-redirect': true,
+    'auto-cookie': false
+  };
+  // 直连传 node:'DIRECT'；代理不指定 node，走 Loon 当前路由（默认/全局代理）
+  if (pmPolicy(account) === 'direct') options.node = 'DIRECT';
+  return new Promise((resolve, reject) => {
+    $httpClient.get(options, function (error, response, data) {
+      if (error) { reject(new Error(String(error))); return; }
+      const status = response && (response.status !== undefined ? response.status : response.statusCode);
+      let obj;
+      try { obj = JSON.parse(data || '{}'); } catch (_) { reject(new Error(`HTTP ${status}，响应不是 JSON`)); return; }
+      if (status !== 200) { reject(new Error(`HTTP ${status}`)); return; }
+      if (obj.retcode !== undefined && obj.retcode !== 0) {
+        const err = new Error(obj.retmsg || '业务请求失败');
+        err.code = obj.retcode;
+        reject(err);
+        return;
+      }
+      resolve(obj.result !== undefined ? obj.result : obj);
+    });
   });
 }
 function pmLoad() {
@@ -171,7 +185,7 @@ function pmLoad() {
 }
 function pmSave(store) { $persistentStore.write(JSON.stringify(store), PM_STORE); }
 function pmSleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
-function pmNotify(title, body) { $notify(PM_NAME, title, body || ''); }
+function pmNotify(title, body) { $notification.post(PM_NAME, title, body || ''); }
 function pmAccountId(raw) { return MD5((raw.callpin || '') + '|' + (raw.uniquedeviceid || '')).slice(0, 12); }
 function pmAmount(result, fallback) {
   if (result.bonus !== undefined) return result.bonus;
