@@ -3,7 +3,7 @@
 @Name：PingMe 每日签到与视频奖励（Loon 版）
 @Author：TG@ZenMoFiShi（原圈X 版）；Loon 转换：大肥鱼
 [Loon 规则见同目录 pingme.plugin]
-http-request  ^https:\/\/api\.pingmeapp\.net\/app\/(queryBalanceAndBonus|getProfile|getInviteCode|queryInviteInfo) script-path=.../pingme.js
+http-request  ^https?:\/\/api\.pingmeapp\.net\/app\/ script-path=.../pingme.js, requires-body=true
 http-response ^https:\/\/api\.pingmeapp\.net\/app\/getInviteCode script-path=.../pingme.js, requires-body=true
 cron "25 8 * * *" script-path=.../pingme.js, tag=PingMe签到与视频
 
@@ -185,7 +185,18 @@ function pmLoad() {
 }
 function pmSave(store) { $persistentStore.write(JSON.stringify(store), PM_STORE); }
 function pmSleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
-function pmNotify(title, body) { $notification.post(PM_NAME, title, body || ''); }
+function pmNotify(title, body) {
+  const text = body || '';
+  try {
+    if (typeof $notification !== 'undefined' && $notification && typeof $notification.post === 'function') {
+      $notification.post(PM_NAME, title, text);
+    } else if (typeof $notify === 'function') {
+      $notify(PM_NAME, title, text);
+    } else {
+      console.log(`[PingMe] ${title}: ${text}`);
+    }
+  } catch (e) { console.log(`[PingMe] 通知发送失败：${e}`); }
+}
 function pmAccountId(raw) { return MD5((raw.callpin || '') + '|' + (raw.uniquedeviceid || '')).slice(0, 12); }
 function pmAmount(result, fallback) {
   if (result.bonus !== undefined) return result.bonus;
@@ -278,19 +289,28 @@ if (pmIsResponse) {
 } else if (pmIsRequest) {
   try {
     const raw = pmCapture($request);
-    if (!raw.callpin || !raw.uniquedeviceid || !raw.email) throw new Error('缺少账号、设备或邮箱参数');
-    const headers = {};
-    let ua = '';
-    Object.keys($request.headers || {}).forEach(k => {
-      headers[k] = $request.headers[k];
-      if (k.toLowerCase() === 'user-agent') ua = $request.headers[k];
-    });
-    const store = pmLoad();
-    const id = pmAccountId(raw);
-    const isNew = !store[id];
-    store[id] = { raw, headers, ua, label: pmDecode(raw.email), updatedAt: Date.now() };
-    pmSave(store);
-    pmNotify(isNew ? '新版 CK 已获取' : '新版 CK 已更新', `${store[id].label}\n账号数：${Object.keys(store).length}\n原始请求头：已保存`);
+    const path = String($request.url || '').split('?')[0];
+    const hasAny = raw.callpin || raw.uniquedeviceid || raw.email;
+    console.log(`[PingMe] http-request 命中：${path}，字段：${Object.keys(raw).join(',') || '无'}`);
+    if (!hasAny) {
+      console.log(`[PingMe] 非账号参数接口，原样放行：${path}`);
+    } else {
+      if (!raw.callpin || !raw.uniquedeviceid || !raw.email) {
+        throw new Error(`缺少账号、设备或邮箱参数（收到字段：${Object.keys(raw).join(',') || '无'}）`);
+      }
+      const headers = {};
+      let ua = '';
+      Object.keys($request.headers || {}).forEach(k => {
+        headers[k] = $request.headers[k];
+        if (k.toLowerCase() === 'user-agent') ua = $request.headers[k];
+      });
+      const store = pmLoad();
+      const id = pmAccountId(raw);
+      const isNew = !store[id];
+      store[id] = { raw, headers, ua, label: pmDecode(raw.email), updatedAt: Date.now() };
+      pmSave(store);
+      pmNotify(isNew ? '新版 CK 已获取' : '新版 CK 已更新', `${store[id].label}\n账号数：${Object.keys(store).length}\n原始请求头：已保存`);
+    }
   } catch (e) { pmNotify('CK 获取失败', pmError(e)); }
   $done({});
 } else {
