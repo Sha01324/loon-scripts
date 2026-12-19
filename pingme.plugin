@@ -1,0 +1,13 @@
+#!name=PingMe 每日签到+视频奖励
+#!desc=Loon 转自 TG@ZenMoFiShi 圈X 版。自动抓取登录参数（CK），每天 08:25 自动签到并领取 5 次视频奖励。使用前先在 Loon 开启 MITM 并信任证书，然后打开 PingMe App 进入「我的」页等待余额加载，脚本会自动抓取 CK 并发通知。
+#!author=TG@ZenMoFiShi（原圈X）/ 大肥鱼 转 Loon
+#!date=2026-12-20
+#!system=ios
+
+[Script]
+http-request ^https:\/\/api\.pingmeapp\.net\/app\/(queryBalanceAndBonus|getProfile|getInviteCode|queryInviteInfo) script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/pingme.js,tag=PingMe抓CK,enable=true,timeout=15
+http-response ^https:\/\/api\.pingmeapp\.net\/app\/getInviteCode script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/pingme.js,tag=PingMe存邀请码,enable=true,timeout=15,requires-body=true
+cron "25 8 * * *" script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/pingme.js,tag=PingMe签到与视频,enable=true,timeout=300
+
+[MITM]
+hostname = api.pingmeapp.net
