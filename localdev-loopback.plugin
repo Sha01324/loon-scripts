@@ -1,0 +1,29 @@
+#!name=本机开发服务回环
+#!desc=为本机开发工具提供 LocalDevVPN 的 IPv4 回环机制：把发往 10.7.0.1 的数据包收进 TUN，交换源、目的 IP 后回注本机协议栈，不进入规则、不走代理、不转发出网。会关闭整个 TUN 的 IPv6 VIF（兼容只认无 IPv6 地址 utun 接口的工具）。本机服务仍需自己监听；插件不创建服务，也不把 10.7.0.1 映射成 127.0.0.1。需要 Loon Build 1007+。
+#!author=Sha01324
+#!loon_version=3.5.3(1007)
+#!date=2026-12-21
+#!system=iOS,iPadOS,tvOS,macOS
+#!tag=开发工具,本机回环
+#!type=normal
+
+# 用法：
+#   1. 启用本插件；
+#   2. 把开发工具的目标地址设为 10.7.0.1（例如 SideStore 本地续签服务使用的就是 10.7.0.1）；
+#   3. 注意本机真正提供服务的进程仍要监听在能被回注包命中的地址/端口上。
+#
+# 改目标 IP 时必须同时改两处（两处必须一致）：
+#   [General]    include-tun=10.7.0.1/32
+#   [IP Rewrite] 10.7.0.1=reflect
+# 只支持固定 IPv4 地址；动作可用 reflect / reject / drop。
+# 不需要兼容“无 IPv6 地址 utun 接口”的工具时，可删掉 ipv6-vif=off。
+
+[General]
+# 关闭整个 TUN 的 IPv6 VIF
+ipv6-vif=off
+# /32 只把 10.7.0.1 收进 TUN，不给 TUN 额外绑定接口地址
+include-tun=10.7.0.1/32
+
+[IP Rewrite]
+# 命中后交换源/目的 IP 回注本机协议栈，端口和载荷原样保留
+10.7.0.1=reflect
