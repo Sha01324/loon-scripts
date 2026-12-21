@@ -99,7 +99,10 @@ const PM_HOST = 'https://api.pingmeapp.net/app/';
 const PM_VIDEO_COUNT = 5;
 const PM_VIDEO_GAP = 30000;
 const pmIsRequest = typeof $request !== 'undefined' && !!$request;
-const pmIsResponse = typeof $response !== 'undefined' && !!$response;
+// Loon 在 http-request 脚本里 $response 按文档为 undefined；旧语法/不同版本偶有占位对象，
+// 仅当确实带 status/statusCode 时才按响应脚本处理，避免误判导致抓 CK 分支永远走不到。
+const pmIsResponse = typeof $response !== 'undefined' && !!$response &&
+  ($response.status !== undefined || $response.statusCode !== undefined);
 
 function pmDecode(value) {
   try { return decodeURIComponent(String(value || '')); } catch (_) { return String(value || ''); }
@@ -197,7 +200,14 @@ function pmNotify(title, body) {
     }
   } catch (e) { console.log(`[PingMe] 通知发送失败：${e}`); }
 }
-function pmAccountId(raw) { return MD5((raw.callpin || '') + '|' + (raw.uniquedeviceid || '')).slice(0, 12); }
+function pmAccountId(raw) {
+  const primary = (raw.callpin || raw.email || '') + '|' + (raw.uniquedeviceid || '');
+  if (primary !== '|') return MD5(primary).slice(0, 12);
+  // 字段名与预期不同时，用去掉签名参数后的参数集生成稳定 id
+  const stable = Object.keys(raw).filter(k => k !== 'sign' && k !== 'signDate').sort()
+    .map(k => `${k}=${raw[k]}`).join('&');
+  return MD5(stable).slice(0, 12);
+}
 function pmAmount(result, fallback) {
   if (result.bonus !== undefined) return result.bonus;
   if (result.checkinbonus !== undefined) return result.checkinbonus;
@@ -290,26 +300,31 @@ if (pmIsResponse) {
   try {
     const raw = pmCapture($request);
     const path = String($request.url || '').split('?')[0];
+    const fields = Object.keys(raw);
     const hasAny = raw.callpin || raw.uniquedeviceid || raw.email;
-    console.log(`[PingMe] http-request 命中：${path}，字段：${Object.keys(raw).join(',') || '无'}`);
-    if (!hasAny) {
-      console.log(`[PingMe] 非账号参数接口，原样放行：${path}`);
+    const isBalanceApi = path.indexOf('/app/queryBalanceAndBonus') >= 0;
+    const headers = {};
+    let ua = '';
+    Object.keys($request.headers || {}).forEach(k => {
+      headers[k] = $request.headers[k];
+      if (k.toLowerCase() === 'user-agent') ua = $request.headers[k];
+    });
+    console.log(`[PingMe] http-request 命中：${path}，字段：${fields.join(',') || '无'}，UA：${ua || '无'}`);
+    if (!hasAny && !(isBalanceApi && fields.length > 0)) {
+      console.log(`[PingMe] 非账号参数接口，原样放行：${path}（URL：${String($request.url || '').slice(0, 200)}）`);
     } else {
-      if (!raw.callpin || !raw.uniquedeviceid || !raw.email) {
-        throw new Error(`缺少账号、设备或邮箱参数（收到字段：${Object.keys(raw).join(',') || '无'}）`);
-      }
-      const headers = {};
-      let ua = '';
-      Object.keys($request.headers || {}).forEach(k => {
-        headers[k] = $request.headers[k];
-        if (k.toLowerCase() === 'user-agent') ua = $request.headers[k];
-      });
+      const label = pmDecode(raw.email || raw.callpin || 'PingMe账号');
       const store = pmLoad();
       const id = pmAccountId(raw);
       const isNew = !store[id];
-      store[id] = { raw, headers, ua, label: pmDecode(raw.email), updatedAt: Date.now() };
+      store[id] = { raw, headers, ua, label, updatedAt: Date.now() };
       pmSave(store);
-      pmNotify(isNew ? '新版 CK 已获取' : '新版 CK 已更新', `${store[id].label}\n账号数：${Object.keys(store).length}\n原始请求头：已保存`);
+      console.log(`[PingMe] CK 已保存：${label}，参数数：${fields.length}，账号数：${Object.keys(store).length}`);
+      pmNotify(isNew ? '新版 CK 已获取' : '新版 CK 已更新', `${label}\n参数数：${fields.length}（${fields.join(',') || '无'}）\n账号数：${Object.keys(store).length}\nUA：${ua || '无'}`);
+    }
+    if (isBalanceApi && fields.length === 0) {
+      console.log('[PingMe] 命中余额接口但未取到任何参数，请检查规则/请求是否带 query');
+      pmNotify('PingMe 命中但无参数', `URL：${String($request.url || '').slice(0, 300)}`);
     }
   } catch (e) { pmNotify('CK 获取失败', pmError(e)); }
   $done({});
