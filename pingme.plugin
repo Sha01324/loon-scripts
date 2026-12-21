@@ -1,13 +1,13 @@
 #!name=PingMe 每日签到+视频奖励
-#!desc=Loon 转自 TG@ZenMoFiShi 圈X 版。自动抓取登录参数（CK），每天 08:25 自动签到并领取 5 次视频奖励。使用前先在 Loon 开启 MITM 并信任证书，然后完全退出并重开 PingMe App，进入「我的」页等待余额加载，脚本会自动抓取 CK 并发通知。若仍无通知，到 Loon 日志搜索 [PingMe] 查看命中情况。
+#!desc=v20261221a：抓 CK 判定修复（避免 $response 占位对象误判成响应脚本）、余额接口任意 query 参数都保存（不再强依赖 callpin/uniquedeviceid/email 字段名）、抓取规则去掉 requires-body 依赖、MITM 覆盖 pingmeapp.net 全部子域；Loon 日志与通知会显示命中路径、字段和 UA。用法：开启 MITM 并信任证书 → 完全退出重开 PingMe → 进入「我的」页等余额加载，抓到后会通知。若仍无通知，到 Loon 日志搜 [PingMe] 看命中情况。
 #!author=TG@ZenMoFiShi（原圈X）/ 大肥鱼 转 Loon
-#!date=2026-12-20
+#!date=2026-12-21
 #!system=ios
 
 [Script]
-http-request ^https?:\/\/api\.pingmeapp\.net\/app\/ script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/pingme.js?v=20261220b,tag=PingMe抓CK,enable=true,timeout=15,requires-body=true
-http-response ^https:\/\/api\.pingmeapp\.net\/app\/getInviteCode script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/pingme.js?v=20261220b,tag=PingMe存邀请码,enable=true,timeout=15,requires-body=true
-cron "25 8 * * *" script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/pingme.js?v=20261220b,tag=PingMe签到与视频,enable=true,timeout=300
+http-request ^https?:\/\/([^\/]*\.)?pingmeapp\.net\/app\/ script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/pingme.js?v=20261221a,tag=PingMe抓CK,enable=true,timeout=15
+http-response ^https?:\/\/([^\/]*\.)?pingmeapp\.net\/app\/getInviteCode script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/pingme.js?v=20261221a,tag=PingMe存邀请码,enable=true,timeout=15,requires-body=true
+cron "25 8 * * *" script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/pingme.js?v=20261221a,tag=PingMe签到与视频,enable=true,timeout=300
 
 [Mitm]
-hostname = api.pingmeapp.net
+hostname = api.pingmeapp.net, *.pingmeapp.net, pingmeapp.net
