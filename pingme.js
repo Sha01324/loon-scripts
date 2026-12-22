@@ -1,4 +1,4 @@
-// PingMe 每日签到与视频奖励 · Loon 适配版 1.0.1-loon.1
+// PingMe 每日签到与视频奖励 · Loon 适配版 1.0.1-loon.2
 // 原作者：TG@ZenMoFeiShi（ZenmoFeiShi/Qx pingme.js 1.0.1，2026-12-22）
 // 来源：https://github.com/ZenmoFeiShi/Qx/blob/main/pingme.js
 // 仅适配 Loon 平台 I/O（$httpClient / $persistentStore / $notification），
@@ -253,20 +253,26 @@ async function pmExecute(id, account, store) {
   } else messages.push(`签到：${before.notallowcheckinreason || '今日已完成'}`);
   let videoOK = 0;
   let videoCoins = 0;
-  if (before.isallowvideobonus === false) {
-    messages.push(`视频：${before.notallowvideobonusreason || '当前不可领取，跳过无效请求'}`);
-  } else for (let i = 1; i <= PM_VIDEO_COUNT; i++) {
-    try {
-      const result = await pmRequest(account, 'videoBonus');
-      const amount = Number(pmAmount(result, before.videobonus)) || 0;
-      videoOK++;
-      videoCoins += amount;
-      messages.push(`视频 ${i}/5：+${amount} Coins`);
-    } catch (e) {
-      messages.push(`视频 ${i}/5：${pmError(e)}`);
-      break;
+  const videoFlagOff = before.isallowvideobonus === false;
+  const videoReason = before.notallowvideobonusreason || '';
+  console.log(`[PingMe] 视频状态：isallowvideobonus=${String(before.isallowvideobonus)}，reason=${videoReason || '无'}`);
+  if (videoFlagOff && videoReason) {
+    messages.push(`视频：${videoReason}`);
+  } else {
+    if (videoFlagOff) console.log('[PingMe] 接口未给不可领取原因，实际请求 videoBonus 确认');
+    for (let i = 1; i <= PM_VIDEO_COUNT; i++) {
+      try {
+        const result = await pmRequest(account, 'videoBonus');
+        const amount = Number(pmAmount(result, before.videobonus)) || 0;
+        videoOK++;
+        videoCoins += amount;
+        messages.push(`视频 ${i}/5：+${amount} Coins`);
+      } catch (e) {
+        messages.push(`视频 ${i}/5：${pmError(e)}`);
+        break;
+      }
+      if (i < PM_VIDEO_COUNT) await pmSleep(PM_VIDEO_GAP);
     }
-    if (i < PM_VIDEO_COUNT) await pmSleep(PM_VIDEO_GAP);
   }
   messages.push(`视频合计：成功 ${videoOK}/5，+${videoCoins.toFixed(4)} Coins`);
   const code = pmRead(PM_INVITER) || '';
