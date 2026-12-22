@@ -1,0 +1,13 @@
+#!name=WeTalk 签到与视频奖励（Loon）
+#!desc=原作者 TG@ZenMoFeiShi（圈X wetalk 1.0.1）；Loon 适配 1.0.1-loon.1。导入并启用 MitM、信任证书后，完全退出重开 WeTalk → 进入「我的」页等待余额加载即可抓取本机账号参数；每天 08:55 自动签到并领取最多 5 次视频奖励。参数仅保存在本机。真实设备待验证。
+#!author=TG@ZenMoFeiShi（原圈X）/ 大肥鱼 转 Loon
+#!homepage=https://github.com/ZenmoFeiShi/Qx
+#!date=2026-12-23
+
+[Script]
+http-request ^https:\/\/api\.wetalkapp\.com\/app\/ script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/wetalk.js?v=1.0.1-loon.1,timeout=15,tag=WeTalk抓CK,enable=true
+http-response ^https:\/\/api\.wetalkapp\.com\/app\/getInviteCode script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/wetalk.js?v=1.0.1-loon.1,requires-body=true,timeout=15,tag=WeTalk存邀请码,enable=true
+cron "55 8 * * *" script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/wetalk.js?v=1.0.1-loon.1,timeout=300,tag=WeTalk签到与视频,enable=true
+
+[Mitm]
+hostname=api.wetalkapp.com
