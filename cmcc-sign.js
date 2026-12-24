@@ -1,7 +1,7 @@
-// 中国移动签到 · Loon 适配版 1.0.0-loon.1
+// 中国移动签到 · Loon 适配版 1.0.0-loon.2
 // 原作者：TG@ZenMoFiShi（ZenmoFeiShi/Qx cmcc_sign.js 1.0.0，2026-12-23）
 // 来源：https://github.com/ZenmoFeiShi/Qx/blob/main/cmcc_sign.js
-// 适配平台 I/O，并修正本地保存检查及有效活动会话入口；原算法保持不变。
+// 适配平台 I/O，修正保存检查及会话入口；凭据首次捕获提示一次，后续刷新静默保存。原算法保持不变。
 
 function cmccFetch(options) {
     return new Promise(function (resolve, reject) {
@@ -261,9 +261,9 @@ function cmccNotify(subtitle, body) {
 
 function cmccCaptureNotify(detail) {
     var st = cmccLoad();
-    var now = Date.now();
-    if (st.ckNotifyAt && now - Number(st.ckNotifyAt) < 120000) return;
-    st.ckNotifyAt = now;
+    // 旧版已发过通知的账号直接静默；新版仅首次捕获提示一次。
+    if (st.ckNoticeShown || st.ckNotifyAt) return;
+    st.ckNoticeShown = true;
     cmccSave(st);
     cmccNotify("CK 已获取", detail || "之后会自动签到，也可先手动运行任务「中国移动签到」");
 }
