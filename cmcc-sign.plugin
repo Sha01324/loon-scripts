@@ -1,17 +1,17 @@
 #!name=中国移动签到（Loon）
-#!desc=原作者 TG@ZenMoFiShi；Loon 适配 1.0.0-loon.1。导入并启用 MitM 后，打开中国移动 App → 我的 → 签到有礼获取本机账号凭据。每天 08:05 自动签到及领取原脚本支持的奖励；凭据只保存在本机。真实设备待验证。
+#!desc=原作者 TG@ZenMoFiShi；Loon 适配 1.0.0-loon.2。导入并启用 MitM 后，打开中国移动 App → 我的 → 签到有礼获取本机账号凭据；首次捕获提示一次，后续刷新静默保存。每天 08:05 自动签到并领取原脚本支持的奖励；凭据只保存在本机。真实设备待验证。
 #!author=TG@ZenMoFiShi，Loon适配
 #!homepage=https://github.com/ZenmoFeiShi/Qx
-#!date=2026-12-23
+#!date=2026-12-24
 
 [Script]
-http-request ^https:\/\/wx\.10086\.cn\/qwhdhub\/api\/mark\/ script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.js?v=1.0.0-loon.1,requires-body=false,timeout=15,tag=移动·活动凭据抓取,enable=true
-http-response ^https:\/\/wx\.10086\.cn\/qwhdhub\/qwhdmark\/ script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.js?v=1.0.0-loon.1,requires-body=false,timeout=15,tag=移动·活动凭据响应,enable=true
-http-request ^https:\/\/wx\.10086\.cn\/qwhdsso\/appTokenLogin script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.js?v=1.0.0-loon.1,requires-body=true,timeout=15,tag=移动·App登录请求,enable=true
-http-response ^https:\/\/wx\.10086\.cn\/qwhdsso\/appTokenLogin script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.js?v=1.0.0-loon.1,requires-body=true,timeout=15,tag=移动·App登录响应,enable=true
-http-request ^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/LN\/.+autoLogin script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.js?v=1.0.0-loon.1,requires-body=true,timeout=15,tag=移动·自动登录请求,enable=true
-http-response ^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/LN\/.+autoLogin script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.js?v=1.0.0-loon.1,requires-body=true,timeout=15,tag=移动·自动登录响应,enable=true
-cron "5 8 * * *" script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.js?v=1.0.0-loon.1,timeout=300,tag=中国移动签到,enable=true
+http-request ^https:\/\/wx\.10086\.cn\/qwhdhub\/api\/mark\/ script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.js?v=1.0.0-loon.2,requires-body=false,timeout=15,tag=移动·活动凭据抓取,enable=true
+http-response ^https:\/\/wx\.10086\.cn\/qwhdhub\/qwhdmark\/ script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.js?v=1.0.0-loon.2,requires-body=false,timeout=15,tag=移动·活动凭据响应,enable=true
+http-request ^https:\/\/wx\.10086\.cn\/qwhdsso\/appTokenLogin script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.js?v=1.0.0-loon.2,requires-body=true,timeout=15,tag=移动·App登录请求,enable=true
+http-response ^https:\/\/wx\.10086\.cn\/qwhdsso\/appTokenLogin script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.js?v=1.0.0-loon.2,requires-body=true,timeout=15,tag=移动·App登录响应,enable=true
+http-request ^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/LN\/.+autoLogin script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.js?v=1.0.0-loon.2,requires-body=true,timeout=15,tag=移动·自动登录请求,enable=true
+http-response ^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/LN\/.+autoLogin script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.js?v=1.0.0-loon.2,requires-body=true,timeout=15,tag=移动·自动登录响应,enable=true
+cron "5 8 * * *" script-path=https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.js?v=1.0.0-loon.2,timeout=300,tag=中国移动签到,enable=true
 
 [Mitm]
 hostname=wx.10086.cn,client.app.coc.10086.cn
