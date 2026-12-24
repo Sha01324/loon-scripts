@@ -1,17 +1,17 @@
 # 中国移动签到（Loon 适配）
 
-版本：`1.0.0-loon.1`。基于 [TG@ZenMoFiShi 原脚本](https://github.com/ZenmoFeiShi/Qx/blob/main/cmcc_sign.js) `1.0.0`（2026-12-23）转换，保留原作者署名。
+版本：`1.0.0-loon.2`。基于 [TG@ZenMoFiShi 原脚本](https://github.com/ZenmoFeiShi/Qx/blob/main/cmcc_sign.js) `1.0.0`（2026-12-23）转换，保留原作者署名。
 
 ## 导入
 
 在 Loon → 插件 → 添加中粘贴：
 
 ```text
-https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.plugin
+https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.plugin?v=1.0.0-loon.2
 ```
 
 1. 启用插件，并确认 Loon 的 MitM 功能已开启、证书已安装且在系统中完全信任；不要把 Cookie 发给别人。
-2. 完全退出中国移动 App 后重新打开，进入 **我的 → 签到有礼**。出现「CK 已获取」通知，说明已抓到相应凭据；通知有两分钟防重复间隔。
+2. 完全退出中国移动 App 后重新打开，进入 **我的 → 签到有礼**。新版首次抓到凭据时提示一次「CK 已获取」；之后自动刷新只静默保存，不再弹凭据获取通知。旧版已提示过的账号升级后直接静默。
 3. 到 Loon 的脚本列表中找到 **中国移动签到**，手动执行一次，查看签到结果通知。抓到 CK 不代表已签到成功。
 4. 后续按设备本地时间每天 **08:05** 自动执行。正常北京时间设备即北京时间 08:05；应保持 Loon 运行及任务开关开启。
 
@@ -26,6 +26,7 @@ https://raw.githubusercontent.com/Sha01324/loon-scripts/main/cmcc-sign.plugin
 - 原 JS 注释中的每日 08:05 任务显式加入插件（用户给的 snippet 本身没有定时任务行）。
 - 防止把请求阶段的 `$response={}` 占位对象误当成响应；重写始终以 `$done({})` 放行，不修改 App 请求或响应内容。
 - 修正两个离线复现的问题：仅有新鲜活动 Cookie 时不再被任务入口误拒绝（仍沿用原 20 分钟有效期）；本地存储写入失败不再继续弹出「CK 已获取」。活动 Cookie 过期后仍需 App 登录凭据，不能承诺只抓一次 Cookie 永久可用。
+- 凭据获取通知：每个账号存储状态首次成功捕获提示一次，之后后台或 App 自动刷新凭据静默保存。签到结果与失败通知仍保留。仅升级 1.0.0-loon.1 已捕获过凭据的账号不会补发通知。
 - 原签到、领奖及登录流程和算法实现保留；没有研究、更改加密算法或绕过服务端校验。原脚本的风控静默及刷新间隔保持不变。
 
 ## 数据与边界
