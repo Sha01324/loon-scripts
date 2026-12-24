@@ -7,6 +7,7 @@
  * @Author: MaYIHEI <https://github.com/MaYIHEI/paperclip>
  * @Channel: Telegram 频道 https://t.me/mayihei
  * @Updated: 2026-12-11
+ * Local patch (Sha01324): sign_in 请求体里 user_id 改为数字(服务端要求 int64,传字符串会回 json: cannot unmarshal string);上游修复后删除
  *
  * ===== Loon =====
  * [MITM]
@@ -70,7 +71,7 @@ $.merge = typeof $argument === "string" ? /(^|&)merge=true(&|$)/.test($argument)
     };
 }
 
-const SCRIPT_VERSION = "2026-12-11.r3"; // 改一次 +1,确认拉到最新版
+const SCRIPT_VERSION = "2026-12-11.r3-loon.1"; // 改一次 +1,确认拉到最新版
 $.log(`[INFO] 脚本版本 ${SCRIPT_VERSION}`);
 
 const CK_KEY = "wps_sid"; // 旧版单账号 / BoxJS 手填:下次运行时并入账号列表后清空
@@ -327,7 +328,11 @@ async function taskSignIn(uid) {
 
         // aesKey = 22 位随机 + 10 位 unix 秒;extra = AES(明文);token = RSA(aesKey)
         const aesKey = genAesKey();
-        const plain = JSON.stringify({ user_id: uid, platform: 32 }); // 32 = iPhone(平台位码,公开常量)
+        // 本地补丁:服务端要求 user_id 是 int64 数字,传字符串会被拒(json: cannot unmarshal string into Go struct field);上游修复后可还原
+        // 直接拼 JSON,不做 Number() 转换,避免超长 uid 丢精度
+        const plain = /^\d+$/.test(String(uid))
+            ? `{"user_id":${uid},"platform":32}`
+            : JSON.stringify({ user_id: uid, platform: 32 }); // 32 = iPhone(平台位码,公开常量)
         const extra = aesEncrypt(plain, aesKey, aesKey.substr(0, 16));
         const token = rsaEncryptB64(aesKey, pubKeyB64);
 
