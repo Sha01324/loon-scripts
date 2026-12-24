@@ -51,5 +51,5 @@ cron "0 10 * * *" script-path=https://raw.githubusercontent.com/Sha01324/loon-sc
 
 ## 说明
 
-- 两个脚本保持上游原样，未改动逻辑（脚本本身已兼容 Surge / Loon / Quantumult X）。
+- `wps.cookie.js` 保持上游原样；`wps.js` 只打了一处补丁：每日签到的 `sign_in` 请求体里 `user_id` 改为数字（服务端要求 int64，传字符串会报 `json: cannot unmarshal string into Go struct field`），版本号标为 `2026-12-11.r3-loon.1`，上游修复后会还原。脚本本身兼容 Surge / Loon / Quantumult X。
 - 离线仅验证语法与 Loon 环境下的抓取/保存流程；真实账号签到、限量抢购、连续多日 cron 需自行实测。
